@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="format-detection" content="telephone=no,email=no,address=no" />
+  <meta name="renderer" content="webkit" />
+  <meta name="x5-page-mode" content="app" />
+  <meta name="browsermode" content="application" />
+  <meta property="og:title" content="赛博解压木鱼" />
+  <meta property="og:description" content="一个赛博霓虹风的点击解压小游戏。" />
+  <title>赛博解压木鱼</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 18% 10%, rgba(126, 252, 255, 0.13), transparent 26%),
+        radial-gradient(circle at 84% 18%, rgba(246, 215, 122, 0.11), transparent 25%),
+        radial-gradient(circle at 50% 88%, rgba(255, 64, 160, 0.08), transparent 34%),
+        linear-gradient(135deg, #050507 0%, #0b0d12 48%, #050505 100%);
+      color: #f6d77a;
+    }
+
+    html {
+      overflow-y: auto;
+    }
+
+    body {
+      position: relative;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow-x: hidden;
+      transition: background 0.3s ease;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      z-index: -2;
+      background-image:
+        linear-gradient(rgba(126, 252, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(126, 252, 255, 0.045) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at 50% 42%, #000 0 38%, transparent 76%);
+      animation: gridDrift 18s linear infinite;
+    }
+
+    body::after {
+      z-index: -1;
+      background:
+        linear-gradient(115deg, transparent 0 34%, rgba(126, 252, 255, 0.05) 46%, transparent 58%),
+        radial-gradient(circle at 50% 46%, rgba(246, 215, 122, 0.1), transparent 30%);
+      opacity: 0.86;
+    }
+
+    body.frenzy {
+      background:
+        radial-gradient(circle at 18% 22%, rgba(0, 255, 213, 0.18), transparent 24%),
+        radial-gradient(circle at 82% 72%, rgba(246, 215, 122, 0.18), transparent 28%),
+        linear-gradient(135deg, #050505 0%, #161018 42%, #081615 100%);
+      animation: cyberPulse 1.2s ease-in-out infinite;
+    }
+
+    body.incense .aura {
+      filter: blur(0);
+      opacity: 1;
+      animation-duration: 2s;
+    }
+
+    .app {
+      position: relative;
+      width: min(100vw, 1180px);
+      min-height: max(560px, 100dvh);
+      display: grid;
+      grid-template-rows: auto minmax(360px, 1fr) auto auto;
+      gap: clamp(14px, 2.4vw, 24px);
+      padding: clamp(18px, 3.5vw, 42px);
+      isolation: isolate;
+    }
+
+    body.frenzy .app {
+      animation: textJitter 0.42s steps(2, end) infinite;
+    }
+
+    .brand {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      gap: 5px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .eyebrow {
+      color: rgba(126, 252, 255, 0.78);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+    }
+
+    .brand h1 {
+      margin: 0;
+      color: #fff7b5;
+      font-size: clamp(34px, 6vw, 72px);
+      font-weight: 950;
+      line-height: 0.95;
+      letter-spacing: 0;
+      text-shadow:
+        0 0 14px rgba(246, 215, 122, 0.58),
+        0 0 36px rgba(126, 252, 255, 0.32);
+    }
+
+    .brand p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.52);
+      font-size: clamp(13px, 2vw, 16px);
+    }
+
+    .play-layout {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+      gap: clamp(14px, 2.4vw, 28px);
+      align-items: center;
+      z-index: 5;
+    }
+
+    .top-hud {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      align-content: center;
+    }
+
+    .status-card,
+    .metric {
+      position: relative;
+      min-height: 72px;
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      padding: 12px 14px;
+      border: 1px solid rgba(126, 252, 255, 0.18);
+      border-radius: 8px;
+      color: rgba(255, 255, 255, 0.66);
+      letter-spacing: 0;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.025)),
+        rgba(0, 0, 0, 0.32);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        0 14px 38px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .status-card::before,
+    .metric::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(126, 252, 255, 0.14), transparent 36%, rgba(246, 215, 122, 0.1));
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .status-card span,
+    .metric span {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      font-weight: 800;
+      color: rgba(126, 252, 255, 0.75);
+    }
+
+    .status-card strong,
+    .metric strong {
+      position: relative;
+      z-index: 1;
+      color: #7efcff;
+      font-size: clamp(18px, 3vw, 28px);
+      font-weight: 950;
+      line-height: 1.02;
+      text-shadow: 0 0 18px rgba(126, 252, 255, 0.26);
+    }
+
+    .score-card strong {
+      color: #f6d77a;
+      font-size: clamp(32px, 6vw, 52px);
+      text-shadow: 0 0 24px rgba(246, 215, 122, 0.42);
+    }
+
+    .mode-card strong {
+      color: #fff7b5;
+    }
+
+    .copy-btn {
+      width: 100%;
+      min-height: 54px;
+      border: 1px solid rgba(246, 215, 122, 0.46);
+      border-radius: 8px;
+      color: #111;
+      font-size: 15px;
+      font-weight: 950;
+      cursor: pointer;
+      background:
+        linear-gradient(135deg, #fff7b5 0%, #f6d77a 48%, #7efcff 100%);
+      box-shadow:
+        0 0 24px rgba(246, 215, 122, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.58);
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      filter: brightness(1.08);
+      box-shadow:
+        0 0 34px rgba(126, 252, 255, 0.24),
+        0 0 26px rgba(246, 215, 122, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .copy-btn:active {
+      transform: translateY(2px) scale(0.985);
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: clamp(420px, 58vh, 620px);
+      border: 1px solid rgba(126, 252, 255, 0.16);
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(126, 252, 255, 0.09), transparent 30%),
+        radial-gradient(circle at 50% 66%, rgba(246, 215, 122, 0.1), transparent 36%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.08),
+        inset 0 0 70px rgba(126, 252, 255, 0.045),
+        0 22px 80px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .stage-frame {
+      position: absolute;
+      inset: 16px;
+      border: 1px solid rgba(246, 215, 122, 0.12);
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(126, 252, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(126, 252, 255, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle, transparent 0 25%, #000 26% 100%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .aura {
+      position: absolute;
+      width: min(60vmin, 510px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, rgba(246, 215, 122, 0.26) 0%, transparent 54%),
+        conic-gradient(
+          from 180deg,
+          transparent,
+          rgba(126, 252, 255, 0.18),
+          transparent,
+          rgba(246, 215, 122, 0.16),
+          transparent
+        );
+      filter: blur(0.5px);
+      opacity: 0.9;
+      animation: breathe 5s ease-in-out infinite;
+      z-index: 0;
+    }
+
+    .muyu-wrap {
+      position: relative;
+      width: min(48vmin, 390px);
+      min-width: 240px;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      z-index: 2;
+    }
+
+    .muyu-wrap::before,
+    .muyu-wrap::after {
+      content: "";
+      position: absolute;
+      inset: -12%;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .muyu-wrap::before {
+      border: 1px solid rgba(126, 252, 255, 0.26);
+      box-shadow:
+        0 0 30px rgba(126, 252, 255, 0.16),
+        inset 0 0 30px rgba(246, 215, 122, 0.08);
+      animation: orbitGlow 6s linear infinite;
+    }
+
+    .muyu-wrap::after {
+      inset: -22%;
+      background: radial-gradient(circle, rgba(246, 215, 122, 0.15), transparent 58%);
+      opacity: 0.7;
+      filter: blur(10px);
+    }
+
+    .muyu {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #060606;
+      box-shadow:
+        0 0 0 1px rgba(246, 215, 122, 0.5),
+        0 0 36px rgba(246, 215, 122, 0.34),
+        0 0 88px rgba(126, 252, 255, 0.14),
+        0 34px 90px rgba(0, 0, 0, 0.88),
+        inset 0 0 0 8px rgba(0, 0, 0, 0.28);
+      transform: translateZ(0);
+      transition: transform 0.12s ease, filter 0.18s ease, box-shadow 0.18s ease;
+      z-index: 2;
+    }
+
+    .muyu img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center;
+      filter: saturate(0.98) contrast(1.06);
+      pointer-events: none;
+    }
+
+    .muyu::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 36% 22%, rgba(255, 255, 255, 0.24), transparent 28%),
+        linear-gradient(180deg, rgba(246, 215, 122, 0.16), transparent 42%, rgba(0, 0, 0, 0.28));
+      box-shadow: inset 0 0 0 2px rgba(246, 215, 122, 0.2);
+      opacity: 0.82;
+      pointer-events: none;
+    }
+
+    .muyu::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 86%;
+      height: 86%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: transparent;
+      box-shadow:
+        0 0 0 1px rgba(246, 215, 122, 0.16),
+        inset 0 0 34px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
+
+    .muyu:active,
+    .muyu.hit {
+      transform: scale(0.955);
+      filter: brightness(1.18);
+      box-shadow:
+        0 0 0 1px rgba(255, 247, 181, 0.7),
+        0 0 28px rgba(255, 247, 181, 0.46),
+        0 0 96px rgba(126, 252, 255, 0.22),
+        0 24px 80px rgba(0, 0, 0, 0.92),
+        inset 0 0 0 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .muyu-wrap.crit .muyu {
+      animation: critPunch 0.34s cubic-bezier(0.2, 1.4, 0.35, 1);
+      filter: brightness(1.38) saturate(1.28);
+    }
+
+    body.frenzy .muyu-wrap .muyu {
+      box-shadow:
+        0 0 0 1px rgba(126, 252, 255, 0.72),
+        0 0 42px rgba(126, 252, 255, 0.36),
+        0 0 92px rgba(246, 215, 122, 0.24),
+        0 34px 90px rgba(0, 0, 0, 0.88),
+        inset 0 0 0 8px rgba(0, 0, 0, 0.22);
+    }
+
+    .base-shadow {
+      position: absolute;
+      bottom: 5%;
+      width: 72%;
+      height: 12%;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.72);
+      filter: blur(16px);
+      z-index: -1;
+    }
+
+    .float-text {
+      position: absolute;
+      left: 50%;
+      top: 34%;
+      transform: translate(-50%, -50%);
+      color: rgba(255, 220, 111, 0.92);
+      font-size: clamp(20px, 5vw, 34px);
+      font-weight: 700;
+      text-shadow:
+        0 0 12px rgba(246, 215, 122, 0.6),
+        0 0 30px rgba(246, 215, 122, 0.3);
+      pointer-events: none;
+      white-space: nowrap;
+      animation: floatUp 1.15s ease-out forwards;
+      z-index: 10;
+    }
+
+    .float-text.crit {
+      top: 28%;
+      color: rgba(255, 247, 181, 0.98);
+      font-size: clamp(32px, 9vw, 68px);
+      font-weight: 900;
+      text-shadow:
+        0 0 10px rgba(255, 255, 255, 0.9),
+        0 0 24px rgba(255, 220, 111, 0.95),
+        0 0 54px rgba(0, 255, 255, 0.72);
+      animation: critFloat 1.25s ease-out forwards;
+    }
+
+    .barrage-text {
+      position: fixed;
+      left: var(--left);
+      top: var(--top);
+      transform: translate(-50%, -50%);
+      color: rgba(255, 236, 158, 0.94);
+      font-size: clamp(15px, 4vw, 28px);
+      font-weight: 850;
+      text-shadow:
+        0 0 10px rgba(246, 215, 122, 0.72),
+        0 0 26px rgba(126, 252, 255, 0.46);
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 30;
+      animation: barrageFloat 1.1s ease-out forwards;
+    }
+
+    .barrage-text.wild {
+      color: #7efcff;
+      font-size: clamp(18px, 5vw, 34px);
+      animation-duration: 1.35s;
+    }
+
+    .combo-pop {
+      position: absolute;
+      top: clamp(18px, 5%, 32px);
+      left: 50%;
+      min-width: min(82vw, 380px);
+      padding: 12px 18px;
+      border: 1px solid rgba(126, 252, 255, 0.28);
+      border-radius: 8px;
+      color: #7efcff;
+      background:
+        linear-gradient(135deg, rgba(126, 252, 255, 0.12), rgba(246, 215, 122, 0.08)),
+        rgba(0, 0, 0, 0.58);
+      text-align: center;
+      font-weight: 900;
+      text-shadow: 0 0 18px rgba(126, 252, 255, 0.68);
+      box-shadow:
+        0 0 24px rgba(126, 252, 255, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 14;
+      opacity: 0;
+    }
+
+    .combo-pop.show {
+      animation: comboPop 1s ease-out forwards;
+    }
+
+    .frenzy-banner {
+      position: fixed;
+      top: clamp(76px, 14vh, 120px);
+      left: 50%;
+      width: min(92vw, 560px);
+      transform: translateX(-50%) scale(0.92);
+      color: #fff7b5;
+      font-size: clamp(26px, 8vw, 58px);
+      font-weight: 950;
+      line-height: 1.04;
+      text-align: center;
+      text-shadow:
+        0 0 14px rgba(255, 255, 255, 0.72),
+        0 0 28px rgba(126, 252, 255, 0.82),
+        0 0 58px rgba(246, 215, 122, 0.68);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .frenzy-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .lightning-burst {
+      position: absolute;
+      inset: -22%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0;
+      z-index: 9;
+      animation: lightningFlash 0.72s ease-out forwards;
+    }
+
+    .bolt {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 46%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff, #7efcff 42%, #f6d77a 78%, transparent);
+      box-shadow:
+        0 0 10px rgba(255, 255, 255, 0.92),
+        0 0 22px rgba(0, 255, 255, 0.8),
+        0 0 44px rgba(246, 215, 122, 0.58);
+      transform-origin: 50% 0%;
+    }
+
+    .bolt::before,
+    .bolt::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 3px;
+      height: 34%;
+      border-radius: 999px;
+      background: inherit;
+      box-shadow: inherit;
+      transform-origin: 50% 0%;
+    }
+
+    .bolt::before {
+      top: 28%;
+      transform: translateX(-50%) rotate(34deg);
+    }
+
+    .bolt::after {
+      top: 54%;
+      transform: translateX(-50%) rotate(-42deg);
+    }
+
+    .bolt:nth-child(1) {
+      transform: rotate(-28deg) translateY(-52%);
+    }
+
+    .bolt:nth-child(2) {
+      height: 40%;
+      transform: rotate(36deg) translateY(-56%);
+    }
+
+    .bolt:nth-child(3) {
+      height: 34%;
+      transform: rotate(104deg) translateY(-58%);
+    }
+
+    .bolt:nth-child(4) {
+      height: 38%;
+      transform: rotate(206deg) translateY(-54%);
+    }
+
+    .bolt:nth-child(5) {
+      height: 32%;
+      transform: rotate(286deg) translateY(-60%);
+    }
+
+    .hint {
+      justify-self: center;
+      color: rgba(246, 215, 122, 0.62);
+      font-size: clamp(13px, 3vw, 15px);
+      letter-spacing: 0.04em;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .shop {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      z-index: 5;
+    }
+
+    .shop-item {
+      position: relative;
+      min-height: 148px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid rgba(126, 252, 255, 0.16);
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(126, 252, 255, 0.13), transparent 34%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025)),
+        rgba(0, 0, 0, 0.34);
+      box-shadow:
+        0 16px 44px rgba(0, 0, 0, 0.24),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .shop-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #7efcff, transparent 42%, #f6d77a);
+      opacity: 0.72;
+    }
+
+    .shop-item:hover {
+      transform: translateY(-4px);
+      border-color: rgba(126, 252, 255, 0.34);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.32),
+        0 0 26px rgba(126, 252, 255, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .shop-name {
+      color: #f6d77a;
+      font-weight: 900;
+      font-size: 16px;
+      line-height: 1.1;
+    }
+
+    .shop-effect {
+      color: rgba(255, 255, 255, 0.66);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .shop-btn {
+      min-height: 42px;
+      border: 1px solid rgba(246, 215, 122, 0.38);
+      border-radius: 8px;
+      color: #f6d77a;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      background:
+        linear-gradient(135deg, rgba(246, 215, 122, 0.16), rgba(126, 252, 255, 0.08)),
+        rgba(0, 0, 0, 0.44);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 0 18px rgba(246, 215, 122, 0.08);
+      transition: transform 0.14s ease, filter 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+
+    .shop-btn:not(:disabled):hover {
+      filter: brightness(1.16);
+      background:
+        linear-gradient(135deg, rgba(246, 215, 122, 0.28), rgba(126, 252, 255, 0.16)),
+        rgba(0, 0, 0, 0.42);
+    }
+
+    .shop-btn:not(:disabled):active {
+      transform: translateY(2px) scale(0.985);
+    }
+
+    .shop-btn:disabled {
+      cursor: default;
+      color: rgba(255, 255, 255, 0.42);
+      border-color: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.045);
+      box-shadow: none;
+      opacity: 0.72;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      max-width: min(86vw, 420px);
+      padding: 12px 16px;
+      border: 1px solid rgba(126, 252, 255, 0.32);
+      border-radius: 8px;
+      color: #7efcff;
+      background: rgba(0, 0, 0, 0.78);
+      box-shadow: 0 0 28px rgba(126, 252, 255, 0.18);
+      transform: translate(-50%, 18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 12px) scale(0.92);
+      }
+
+      12% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--x)), -118px) scale(1.08);
+      }
+    }
+
+    @keyframes barrageFloat {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 18px) scale(0.82) rotate(-2deg);
+      }
+
+      16% {
+        opacity: 1;
+        transform: translate(calc(-50% + 8px), 0) scale(1.05) rotate(2deg);
+      }
+
+      42% {
+        transform: translate(calc(-50% - 6px), -44px) scale(0.98) rotate(-1deg);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--drift)), -112px) scale(1.16) rotate(3deg);
+      }
+    }
+
+    @keyframes comboPop {
+      0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(10px) scale(0.86);
+      }
+
+      16%,
+      70% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-38px) scale(1.08);
+      }
+    }
+
+    @keyframes critFloat {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 24px) scale(0.64) rotate(-4deg);
+      }
+
+      14% {
+        opacity: 1;
+        transform: translate(-50%, -4px) scale(1.12) rotate(3deg);
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--x)), -142px) scale(1.26) rotate(-2deg);
+      }
+    }
+
+    @keyframes lightningFlash {
+      0% {
+        opacity: 0;
+        filter: brightness(1);
+        transform: scale(0.74) rotate(-6deg);
+      }
+
+      8%,
+      20%,
+      38% {
+        opacity: 1;
+        filter: brightness(1.9);
+      }
+
+      14%,
+      30% {
+        opacity: 0.24;
+      }
+
+      100% {
+        opacity: 0;
+        filter: brightness(1);
+        transform: scale(1.28) rotate(10deg);
+      }
+    }
+
+    @keyframes critPunch {
+      0% {
+        transform: scale(0.9) rotate(0deg);
+      }
+
+      38% {
+        transform: scale(1.08) rotate(-2deg);
+      }
+
+      72% {
+        transform: scale(0.98) rotate(2deg);
+      }
+
+      100% {
+        transform: scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes breathe {
+      0%,
+      100% {
+        transform: scale(0.96) rotate(0deg);
+        opacity: 0.68;
+      }
+
+      50% {
+        transform: scale(1.04) rotate(12deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes gridDrift {
+      0% {
+        background-position: 0 0, 0 0;
+      }
+
+      100% {
+        background-position: 42px 42px, 42px 42px;
+      }
+    }
+
+    @keyframes orbitGlow {
+      0% {
+        transform: rotate(0deg) scale(0.98);
+        opacity: 0.68;
+      }
+
+      50% {
+        transform: rotate(180deg) scale(1.02);
+        opacity: 1;
+      }
+
+      100% {
+        transform: rotate(360deg) scale(0.98);
+        opacity: 0.68;
+      }
+    }
+
+    @keyframes cyberPulse {
+      0%,
+      100% {
+        filter: hue-rotate(0deg) saturate(1);
+      }
+
+      50% {
+        filter: hue-rotate(18deg) saturate(1.22);
+      }
+    }
+
+    @keyframes textJitter {
+      0%,
+      100% {
+        transform: translate(0, 0);
+      }
+
+      50% {
+        transform: translate(1px, -1px);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        width: min(100vw, 760px);
+      }
+
+      .play-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .stage {
+        order: 1;
+      }
+
+      .top-hud {
+        order: 2;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .score-card,
+      .copy-btn {
+        grid-column: span 2;
+      }
+
+      .shop {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .app {
+        min-height: 100dvh;
+        padding: 24px 18px 28px;
+        gap: 12px;
+      }
+
+      .brand {
+        gap: 4px;
+      }
+
+      .brand h1 {
+        font-size: clamp(34px, 11vw, 46px);
+      }
+
+      .play-layout {
+        gap: 12px;
+      }
+
+      .stage {
+        min-height: 390px;
+      }
+
+      .stage-frame {
+        inset: 10px;
+      }
+
+      .top-hud {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .score-card,
+      .copy-btn {
+        grid-column: 1 / -1;
+      }
+
+      .muyu-wrap {
+        width: min(70vw, 310px);
+        min-width: 220px;
+      }
+
+      .score-card {
+        text-align: center;
+      }
+
+      .status-card {
+        min-height: 78px;
+        padding: 12px;
+      }
+
+      .status-card strong {
+        font-size: clamp(17px, 5vw, 22px);
+      }
+
+      .score-card strong {
+        font-size: clamp(34px, 11vw, 48px);
+      }
+
+      .shop {
+        grid-template-columns: 1fr;
+      }
+
+      .shop-item {
+        min-height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="brand">
+      <div class="eyebrow">CYBER RELAXATION UNIT</div>
+      <h1>赛博解压木鱼</h1>
+      <p>轻触新家，爽了一下</p>
+    </header>
+
+    <section class="play-layout" aria-label="游戏主区域">
+      <section class="top-hud" aria-label="游戏状态">
+        <div class="status-card score-card">
+          <span>当前解压值</span>
+          <strong id="counter">0</strong>
+        </div>
+        <div class="status-card">
+          <span>Combo</span>
+          <strong id="comboText">0</strong>
+        </div>
+        <div class="status-card">
+          <span>当前称号</span>
+          <strong id="titleText">新手试探</strong>
+        </div>
+        <div class="status-card">
+          <span>本机最高</span>
+          <strong id="bestText">0</strong>
+        </div>
+        <div class="status-card mode-card">
+          <span>当前模式</span>
+          <strong id="modeText">普通模式</strong>
+        </div>
+        <button class="copy-btn" id="copyBtn" type="button">复制战绩</button>
+      </section>
+
+      <section class="stage">
+        <div class="stage-frame"></div>
+        <div class="aura"></div>
+        <div class="combo-pop" id="comboPop">0 Combo</div>
+
+        <div class="muyu-wrap" id="stage">
+          <button class="muyu" id="muyu" aria-label="点一下">
+            <img src="muyu-photo.jpeg" alt="" />
+          </button>
+          <div class="base-shadow"></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="shop" aria-label="道具商店">
+      <article class="shop-item">
+        <div class="shop-name">黄金手指</div>
+        <div class="shop-effect">每次点击基础得分 +1</div>
+        <button class="shop-btn" id="buyGolden" type="button">200 点数</button>
+      </article>
+      <article class="shop-item">
+        <div class="shop-name">暴击符咒</div>
+        <div class="shop-effect">暴击概率提升到 35%</div>
+        <button class="shop-btn" id="buyCharm" type="button">500 点数</button>
+      </article>
+      <article class="shop-item">
+        <div class="shop-name">电子肾上腺素</div>
+        <div class="shop-effect">10 秒内点击得分翻倍</div>
+        <button class="shop-btn" id="buyAdrenaline" type="button">800 点数</button>
+      </article>
+      <article class="shop-item">
+        <div class="shop-name">赛博香火</div>
+        <div class="shop-effect">15 秒内弹幕和动画更夸张</div>
+        <button class="shop-btn" id="buyIncense" type="button">300 点数</button>
+      </article>
+    </section>
+
+    <div class="hint" id="hint">轻触照片，解压一下</div>
+  </main>
+
+  <div class="frenzy-banner" id="frenzyBanner">疯癫模式已启动</div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const muyu = document.getElementById("muyu");
+    const counter = document.getElementById("counter");
+    const stage = document.getElementById("stage");
+    const titleText = document.getElementById("titleText");
+    const bestText = document.getElementById("bestText");
+    const comboText = document.getElementById("comboText");
+    const modeText = document.getElementById("modeText");
+    const comboPop = document.getElementById("comboPop");
+    const copyBtn = document.getElementById("copyBtn");
+    const toast = document.getElementById("toast");
+    const hint = document.getElementById("hint");
+    const frenzyBanner = document.getElementById("frenzyBanner");
+    const buyGolden = document.getElementById("buyGolden");
+    const buyCharm = document.getElementById("buyCharm");
+    const buyAdrenaline = document.getElementById("buyAdrenaline");
+    const buyIncense = document.getElementById("buyIncense");
+
+    const STORAGE_KEY = "cyberMuyuSaveV2";
+    const TITLE_LEVELS = [
+      { min: 10000, title: "人间点击永动机" },
+      { min: 3000, title: "功德反向收割机" },
+      { min: 1000, title: "电子解压大师" },
+      { min: 500, title: "赛博木鱼师" },
+      { min: 100, title: "手速小王子" },
+      { min: 0, title: "新手试探" },
+    ];
+    const BARRAGES = [
+      "解压值 +1",
+      "这一下有点东西",
+      "电子木鱼开始发癫",
+      "你点的不是照片，是命运",
+      "力道刚刚好",
+      "别太会点了",
+      "上头到系统重启",
+      "功德 -1，快乐 +10",
+      "对方沉默了三秒",
+      "这不是点击，这是灵魂按摩",
+      "CPU 都看脸红了",
+      "赛博佛祖已读不回",
+      "鼠标：我裂开",
+      "快乐缓存已写满",
+    ];
+    const COMBO_MESSAGES = new Map([
+      [10, "10 Combo：手感来了"],
+      [30, "30 Combo：检测到异常手速"],
+      [66, "66 Combo：鼠标开始害怕"],
+      [100, "100 Combo：人类点击永动机"],
+    ]);
+
+    let state = loadState();
+    let combo = 0;
+    let lastClickAt = 0;
+    let comboResetTimer = 0;
+    let frenzyUntil = 0;
+    let adrenalineUntil = 0;
+    let incenseUntil = 0;
+    let audioContext;
+
+    function getAudioContext() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+
+      if (!audioContext) {
+        audioContext = new AudioContextClass();
+      }
+
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+
+      return audioContext;
+    }
+
+    function playTone({ frequency, duration, type = "sine", gain = 0.08, delay = 0, slideTo }) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const start = ctx.currentTime + delay;
+      const oscillator = ctx.createOscillator();
+      const volume = ctx.createGain();
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+
+      if (slideTo) {
+        oscillator.frequency.exponentialRampToValueAtTime(slideTo, start + duration);
+      }
+
+      volume.gain.setValueAtTime(0.0001, start);
+      volume.gain.exponentialRampToValueAtTime(gain, start + 0.012);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+      oscillator.connect(volume);
+      volume.connect(ctx.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.03);
+    }
+
+    function playNoise({ duration, gain = 0.05, delay = 0 }) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const start = ctx.currentTime + delay;
+      const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * duration));
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const volume = ctx.createGain();
+
+      source.buffer = buffer;
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(900, start);
+      volume.gain.setValueAtTime(gain, start);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+      source.connect(filter);
+      filter.connect(volume);
+      volume.connect(ctx.destination);
+      source.start(start);
+      source.stop(start + duration + 0.03);
+    }
+
+    function playNormalSound() {
+      playTone({ frequency: 720, slideTo: 980, duration: 0.11, type: "triangle", gain: 0.075 });
+      playTone({ frequency: 1440, duration: 0.08, type: "sine", gain: 0.035, delay: 0.035 });
+    }
+
+    function playCritSound() {
+      playTone({ frequency: 96, slideTo: 52, duration: 0.22, type: "sawtooth", gain: 0.14 });
+      playTone({ frequency: 420, slideTo: 1180, duration: 0.2, type: "square", gain: 0.06, delay: 0.025 });
+      playTone({ frequency: 1680, slideTo: 620, duration: 0.16, type: "triangle", gain: 0.07, delay: 0.07 });
+      playNoise({ duration: 0.28, gain: 0.075, delay: 0.02 });
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return {
+          score: Number(saved?.score) || 0,
+          best: Number(saved?.best) || 0,
+          totalEarned: Number(saved?.totalEarned) || Number(saved?.score) || 0,
+          goldenFinger: Boolean(saved?.goldenFinger),
+          critCharm: Boolean(saved?.critCharm),
+        };
+      } catch {
+        return {
+          score: 0,
+          best: 0,
+          totalEarned: 0,
+          goldenFinger: false,
+          critCharm: false,
+        };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getTitle() {
+      return TITLE_LEVELS.find((level) => state.totalEarned >= level.min).title;
+    }
+
+    function isFrenzyActive() {
+      return Date.now() < frenzyUntil;
+    }
+
+    function isAdrenalineActive() {
+      return Date.now() < adrenalineUntil;
+    }
+
+    function isIncenseActive() {
+      return Date.now() < incenseUntil;
+    }
+
+    function getRemainingSeconds(until) {
+      return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    }
+
+    function updateUI() {
+      counter.textContent = state.score;
+      comboText.textContent = combo;
+      bestText.textContent = state.best;
+      titleText.textContent = getTitle();
+
+      const modes = [];
+      if (isFrenzyActive()) modes.push("疯癫模式");
+      if (isAdrenalineActive()) modes.push("双倍上头");
+      if (isIncenseActive()) modes.push("香火拉满");
+      modeText.textContent = modes.length ? modes.join(" / ") : "普通模式";
+
+      buyGolden.disabled = state.goldenFinger || state.score < 200;
+      buyGolden.textContent = state.goldenFinger ? "已拥有" : "200 点数";
+
+      buyCharm.disabled = state.critCharm || state.score < 500;
+      buyCharm.textContent = state.critCharm ? "已拥有" : "500 点数";
+
+      buyAdrenaline.disabled = isAdrenalineActive() || state.score < 800;
+      buyAdrenaline.textContent = isAdrenalineActive()
+        ? `燃烧中 ${getRemainingSeconds(adrenalineUntil)}s`
+        : "800 点数";
+
+      buyIncense.disabled = isIncenseActive() || state.score < 300;
+      buyIncense.textContent = isIncenseActive()
+        ? `上头中 ${getRemainingSeconds(incenseUntil)}s`
+        : "300 点数";
+
+      document.body.classList.toggle("frenzy", isFrenzyActive());
+      document.body.classList.toggle("incense", isIncenseActive());
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function spend(cost) {
+      if (state.score < cost) {
+        showToast("点数余额不足，继续点。");
+        return false;
+      }
+
+      state.score -= cost;
+      saveState();
+      updateUI();
+      return true;
+    }
+
+    function buyPermanentItem(type, cost, message) {
+      if (state[type]) return;
+      if (!spend(cost)) return;
+
+      state[type] = true;
+      saveState();
+      updateUI();
+      showToast(message);
+      playNormalSound();
+    }
+
+    function activateTimedItem(cost, type) {
+      if (!spend(cost)) return;
+
+      const now = Date.now();
+      if (type === "adrenaline") {
+        adrenalineUntil = now + 10000;
+        showToast("电子肾上腺素启动：10 秒双倍解压值。");
+      } else {
+        incenseUntil = now + 15000;
+        showToast("赛博香火点燃：弹幕开始不太正常。");
+      }
+
+      playCritSound();
+      updateUI();
+    }
+
+    function getClickPoint(event) {
+      if (event?.clientX && event?.clientY) {
+        return { x: event.clientX, y: event.clientY };
+      }
+
+      const rect = muyu.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+    }
+
+    function spawnBarrage(event, isWild) {
+      const point = getClickPoint(event);
+      const text = document.createElement("div");
+      const x = Math.min(window.innerWidth - 24, Math.max(24, point.x + Math.random() * 120 - 60));
+      const y = Math.min(window.innerHeight - 80, Math.max(60, point.y + Math.random() * 80 - 70));
+
+      text.className = isWild ? "barrage-text wild" : "barrage-text";
+      text.textContent = BARRAGES[Math.floor(Math.random() * BARRAGES.length)];
+      text.style.setProperty("--left", `${x}px`);
+      text.style.setProperty("--top", `${y}px`);
+      text.style.setProperty("--drift", `${Math.random() * 110 - 55}px`);
+      document.body.appendChild(text);
+
+      window.setTimeout(() => text.remove(), isWild ? 1400 : 1150);
+    }
+
+    function showCombo(message) {
+      comboPop.textContent = message;
+      comboPop.classList.remove("show");
+      void comboPop.offsetWidth;
+      comboPop.classList.add("show");
+    }
+
+    function updateCombo() {
+      const now = Date.now();
+      combo = now - lastClickAt <= 1000 ? combo + 1 : 1;
+      lastClickAt = now;
+
+      window.clearTimeout(comboResetTimer);
+      comboResetTimer = window.setTimeout(() => {
+        combo = 0;
+      }, 1000);
+
+      if (COMBO_MESSAGES.has(combo)) {
+        showCombo(COMBO_MESSAGES.get(combo));
+      } else if (combo >= 2 && combo % 10 === 0) {
+        showCombo(`${combo} Combo：别停，有点上头`);
+      }
+
+      if (combo > 30 && !isFrenzyActive()) {
+        activateFrenzy();
+      }
+    }
+
+    function activateFrenzy() {
+      frenzyUntil = Date.now() + 10000;
+      frenzyBanner.textContent = "疯癫模式已启动";
+      frenzyBanner.classList.add("show");
+      showToast("系统提示：手速已超出禅意范围。");
+
+      window.setTimeout(() => frenzyBanner.classList.remove("show"), 1400);
+      window.clearTimeout(activateFrenzy.timer);
+      activateFrenzy.timer = window.setTimeout(() => {
+        if (!isFrenzyActive()) {
+          document.body.classList.remove("frenzy");
+          frenzyBanner.textContent = "冷静，朋友。";
+          frenzyBanner.classList.add("show");
+          showToast("冷静，朋友。");
+          window.setTimeout(() => frenzyBanner.classList.remove("show"), 1400);
+        }
+      }, 10200);
+
+      updateUI();
+    }
+
+    function getCritChance() {
+      let chance = state.critCharm ? 0.35 : 0.2;
+      if (isFrenzyActive()) chance += 0.2;
+      return Math.min(chance, 0.65);
+    }
+
+    function getGain(isCrit) {
+      const base = state.goldenFinger ? 2 : 1;
+      let gain = isCrit ? base * 10 : base;
+
+      if (isAdrenalineActive()) gain *= 2;
+      if (isFrenzyActive()) gain *= 2;
+
+      return gain;
+    }
+
+    function hitMuyu(event) {
+      updateCombo();
+
+      const isCrit = Math.random() < getCritChance();
+      const gain = getGain(isCrit);
+      const isWild = isCrit || isFrenzyActive() || isIncenseActive() || combo >= 30;
+
+      if (isCrit) {
+        playCritSound();
+      } else {
+        playNormalSound();
+      }
+
+      state.score += gain;
+      state.totalEarned += gain;
+      state.best = Math.max(state.best, state.score);
+      saveState();
+      updateUI();
+
+      muyu.classList.remove("hit");
+      stage.classList.remove("crit");
+      void muyu.offsetWidth;
+      muyu.classList.add("hit");
+
+      const text = document.createElement("div");
+      text.className = isCrit ? "float-text crit" : "float-text";
+      text.textContent = isCrit ? "上头了" : `舒坦 +${gain}`;
+      text.style.setProperty("--x", `${Math.random() * 90 - 45}px`);
+      stage.appendChild(text);
+      spawnBarrage(event, isWild);
+
+      if (isCrit) {
+        stage.classList.add("crit");
+
+        const lightning = document.createElement("div");
+        lightning.className = "lightning-burst";
+        lightning.innerHTML = "<i class=\"bolt\"></i><i class=\"bolt\"></i><i class=\"bolt\"></i><i class=\"bolt\"></i><i class=\"bolt\"></i>";
+        stage.appendChild(lightning);
+
+        window.setTimeout(() => {
+          lightning.remove();
+          stage.classList.remove("crit");
+        }, 760);
+      }
+
+      window.setTimeout(() => text.remove(), 1200);
+    }
+
+    muyu.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      hitMuyu(event);
+    });
+
+    muyu.addEventListener("animationend", () => {
+      muyu.classList.remove("hit");
+    });
+
+    muyu.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        hitMuyu(event);
+      }
+    });
+
+    buyGolden.addEventListener("click", () => {
+      buyPermanentItem("goldenFinger", 200, "黄金手指已接入，点击含金量上升。");
+    });
+
+    buyCharm.addEventListener("click", () => {
+      buyPermanentItem("critCharm", 500, "暴击符咒已贴好，系统开始心虚。");
+    });
+
+    buyAdrenaline.addEventListener("click", () => activateTimedItem(800, "adrenaline"));
+    buyIncense.addEventListener("click", () => activateTimedItem(300, "incense"));
+
+    copyBtn.addEventListener("click", async () => {
+      const gameUrl = location.protocol === "http:" && location.hostname === "127.0.0.1"
+        ? "https://cyber-muyu.netlify.app"
+        : location.href;
+      const text = `我在赛博木鱼拿到了 ${state.score} 分，当前称号：${getTitle()}。你敢挑战吗？\n${gameUrl}`;
+
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const input = document.createElement("textarea");
+        input.value = text;
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        input.remove();
+      }
+
+      showToast("战绩已复制，去震撼朋友。");
+    });
+
+    window.setInterval(updateUI, 500);
+    updateUI();
+  </script>
+</body>
+</html>
